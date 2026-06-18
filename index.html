@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오늘의 노래 · 음악 일기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#ece9f3;
+    --bg-deep:#e3def0;
+    --surface:#ffffff;
+    --surface-soft:#f7f5fb;
+    --ink:#211d33;
+    --ink-soft:#6b6685;
+    --ink-faint:#9a96ad;
+    --line:#e4dff0;
+    --primary:#5546d9;
+    --primary-deep:#3a2da8;
+    --primary-soft:#ede9ff;
+    --accent:#f0922e;
+    --accent-soft:#fce5cf;
+    --good:#3ba776;
+    --radius:18px;
+    --radius-sm:12px;
+    --shadow:0 8px 30px -12px rgba(45,32,120,.25);
+    --shadow-soft:0 2px 10px -4px rgba(45,32,120,.18);
+    --display:'Fraunces',Georgia,serif;
+    --body:'Pretendard','Pretendard Variable',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--body);
+    background:
+      radial-gradient(1200px 600px at 80% -10%, #f3ddd0 0%, transparent 55%),
+      radial-gradient(1000px 700px at -10% 110%, #d9d2f5 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    letter-spacing:-0.01em;
+  }
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,textarea,select{font-family:inherit;color:inherit}
+  a{color:inherit}
+  .hidden{display:none !important}
+
+  /* ===== App shell ===== */
+  .app{max-width:880px;margin:0 auto;padding:0 18px 120px;min-height:100%}
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:22px 4px 18px;position:sticky;top:0;z-index:30;
+    background:linear-gradient(var(--bg) 72%, transparent);
+  }
+  .wordmark{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:21px;font-weight:600;color:var(--ink);letter-spacing:-0.02em}
+  .wordmark .dot{width:11px;height:11px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);flex:none}
+  .topbar-right{display:flex;align-items:center;gap:14px}
+  .greet{font-size:13.5px;color:var(--ink-soft)}
+  .greet b{color:var(--ink);font-weight:600}
+  .icon-btn{font-size:13px;color:var(--ink-soft);padding:6px 10px;border-radius:10px}
+  .icon-btn:hover{background:var(--bg-deep);color:var(--ink)}
+
+  /* ===== Nav ===== */
+  nav.tabs{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+    display:flex;gap:2px;background:var(--surface);padding:6px;border-radius:999px;
+    box-shadow:var(--shadow);z-index:40;border:1px solid var(--line)
+  }
+  nav.tabs button{
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    padding:8px 17px;border-radius:999px;font-size:11px;color:var(--ink-faint);font-weight:500;transition:.15s
+  }
+  nav.tabs button .ico{font-size:17px;line-height:1}
+  nav.tabs button.active{background:var(--primary);color:#fff}
+  nav.tabs button:not(.active):hover{color:var(--ink);background:var(--surface-soft)}
+
+  /* ===== Cards ===== */
+  .card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow-soft);border:1px solid var(--line)}
+  .pad{padding:24px}
+  .section-label{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--primary);margin-bottom:6px}
+  .h-display{font-family:var(--display);font-weight:600;letter-spacing:-0.02em}
+
+  /* ===== Buttons ===== */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:13px 20px;border-radius:var(--radius-sm);font-weight:600;font-size:14.5px;transition:.15s}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-primary:hover{background:var(--primary-deep)}
+  .btn-ghost{background:var(--surface-soft);color:var(--ink-soft);border:1px solid var(--line)}
+  .btn-ghost:hover{color:var(--ink);background:var(--bg-deep)}
+  .btn-block{width:100%}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+
+  /* form fields */
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:7px}
+  .field input,.field textarea,.field select{
+    width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:var(--radius-sm);
+    font-size:15px;background:var(--surface-soft);transition:.15s
+  }
+  .field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--primary);background:#fff}
+  .field textarea{resize:vertical;min-height:190px;line-height:1.7}
+
+  /* ===== Auth ===== */
+  .auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .auth-card{width:100%;max-width:400px}
+  .auth-hero{text-align:center;margin-bottom:26px}
+  .auth-hero .lede{font-family:var(--display);font-size:33px;font-weight:600;line-height:1.2;letter-spacing:-0.02em}
+  .auth-hero .sub{color:var(--ink-soft);font-size:14.5px;margin-top:10px}
+  .auth-wave{display:flex;align-items:flex-end;justify-content:center;gap:4px;height:38px;margin-bottom:18px}
+  .auth-wave span{width:5px;border-radius:3px;background:var(--primary);opacity:.85;animation:eq 1.1s ease-in-out infinite}
+  .auth-wave span:nth-child(odd){background:var(--accent)}
+  @keyframes eq{0%,100%{height:9px}50%{height:34px}}
+  .auth-toggle{text-align:center;margin-top:16px;font-size:13.5px;color:var(--ink-soft)}
+  .auth-toggle button{color:var(--primary);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+  .err{color:#d8434f;font-size:13px;margin-top:-6px;margin-bottom:12px;min-height:0}
+
+  /* ===== Home / write ===== */
+  .home-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+  .today-date{font-family:var(--display);font-size:27px;font-weight:600}
+  .today-sub{color:var(--ink-soft);font-size:14px}
+  .meta-row{display:flex;gap:12px;flex-wrap:wrap}
+  .meta-row .field{flex:1;min-width:150px;margin-bottom:0}
+  .emotion-grid{display:flex;flex-wrap:wrap;gap:8px}
+  .emo-chip{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;font-size:13.5px;font-weight:500;
+    background:var(--surface-soft);border:1.5px solid var(--line);color:var(--ink-soft);transition:.13s}
+  .emo-chip:hover{border-color:var(--ink-faint)}
+  .emo-chip.on{color:#fff;border-color:transparent}
+  .savebar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+  .draft-note{font-size:12.5px;color:var(--ink-faint)}
+
+  /* song result */
+  .song-card{background:linear-gradient(135deg,#2a2350,#41327d);color:#fff;border-radius:var(--radius);padding:26px;position:relative;overflow:hidden}
+  .song-card::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:rgba(240,146,46,.22)}
+  .song-card .eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.8;font-weight:600;position:relative}
+  .song-emotion{display:inline-block;margin-top:10px;font-size:13px;padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.16);position:relative}
+  .song-title{font-family:var(--display);font-size:26px;font-weight:600;margin-top:14px;position:relative;letter-spacing:-0.01em}
+  .song-artist{opacity:.85;margin-top:3px;position:relative}
+  .song-actions{display:flex;gap:10px;margin-top:20px;position:relative;flex-wrap:wrap}
+  .song-actions .btn{font-size:13.5px;padding:11px 16px}
+  .btn-listen{background:var(--accent);color:#2a2350}
+  .btn-listen:hover{background:#ffa647}
+  .btn-onsong{background:rgba(255,255,255,.16);color:#fff}
+  .btn-onsong:hover{background:rgba(255,255,255,.26)}
+  .wave-mini{display:flex;align-items:flex-end;gap:3px;height:20px;margin-top:18px;position:relative}
+  .wave-mini span{width:3px;border-radius:2px;background:rgba(255,255,255,.55);animation:eq 1.3s ease-in-out infinite}
+
+  /* ===== Archive ===== */
+  .view-switch{display:inline-flex;background:var(--surface-soft);border-radius:999px;padding:4px;border:1px solid var(--line);gap:2px}
+  .view-switch button{padding:7px 16px;border-radius:999px;font-size:13.5px;font-weight:600;color:var(--ink-soft)}
+  .view-switch button.on{background:var(--primary);color:#fff}
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .cal-head .mtitle{font-family:var(--display);font-size:20px;font-weight:600}
+  .cal-nav{display:flex;gap:6px}
+  .cal-nav button{width:34px;height:34px;border-radius:10px;background:var(--surface-soft);color:var(--ink-soft);font-size:16px;border:1px solid var(--line)}
+  .cal-nav button:hover{background:var(--bg-deep);color:var(--ink)}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .cal-dow{text-align:center;font-size:11.5px;font-weight:600;color:var(--ink-faint);padding:4px 0}
+  .cal-cell{aspect-ratio:1;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;color:var(--ink-soft);position:relative;border:1px solid transparent}
+  .cal-cell.empty{visibility:hidden}
+  .cal-cell.has{background:var(--surface-soft);cursor:pointer;border-color:var(--line)}
+  .cal-cell.has:hover{border-color:var(--primary);background:var(--primary-soft)}
+  .cal-cell .num{font-weight:500}
+  .cal-cell.today .num{color:var(--primary);font-weight:700}
+  .cal-cell .emo-dot{width:8px;height:8px;border-radius:50%}
+  .list-item{display:flex;gap:14px;padding:16px;border-radius:var(--radius-sm);background:var(--surface-soft);border:1px solid var(--line);cursor:pointer;transition:.13s;align-items:flex-start}
+  .list-item:hover{border-color:var(--primary);background:var(--primary-soft)}
+  .list-item .bar{width:4px;border-radius:4px;align-self:stretch;flex:none}
+  .list-item .li-body{flex:1;min-width:0}
+  .li-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .li-date{font-size:12.5px;color:var(--ink-faint);font-weight:500}
+  .li-emo{font-size:11.5px;padding:2px 9px;border-radius:999px;color:#fff;font-weight:600}
+  .li-title{font-weight:600;font-size:16px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .li-song{font-size:12.5px;color:var(--ink-soft);margin-top:5px;display:flex;align-items:center;gap:6px}
+  .li-song .mnote{color:var(--accent)}
+  .list-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .list-controls select{padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface-soft);font-size:13.5px;font-weight:500}
+
+  /* ===== Stats ===== */
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .stat-big{grid-column:1/-1}
+  .stat-num{font-family:var(--display);font-size:30px;font-weight:600;line-height:1}
+  .stat-cap{font-size:13px;color:var(--ink-soft);margin-top:6px}
+  .chart-box{position:relative;height:230px}
+  .liked-list{display:flex;flex-direction:column;gap:8px}
+  .liked-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--line)}
+  .liked-row .lk-emoji{font-size:17px}
+  .liked-row .lk-info{flex:1;min-width:0}
+  .liked-row .lk-t{font-weight:600;font-size:14px}
+  .liked-row .lk-a{font-size:12px;color:var(--ink-soft)}
+
+  /* ===== Empty ===== */
+  .empty{text-align:center;padding:48px 20px;color:var(--ink-soft)}
+  .empty .big{font-size:34px;margin-bottom:10px}
+  .empty .t{font-weight:600;color:var(--ink);font-size:16px}
+  .empty .s{font-size:13.5px;margin-top:6px}
+
+  /* ===== Modal ===== */
+  .modal-bg{position:fixed;inset:0;background:rgba(30,22,60,.45);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:60}
+  .modal{background:var(--surface);border-radius:var(--radius);max-width:480px;width:100%;max-height:86vh;overflow:auto;box-shadow:var(--shadow)}
+  .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:22px 22px 0}
+  .modal-close{font-size:22px;color:var(--ink-faint);line-height:1;padding:2px 6px}
+  .modal-close:hover{color:var(--ink)}
+  .modal-body{padding:14px 22px 22px}
+  .entry-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .entry-text{white-space:pre-wrap;line-height:1.75;color:#33304a;font-size:15px;margin:14px 0 18px}
+
+  /* settings */
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line)}
+  .toggle-row:last-child{border-bottom:none}
+  .toggle-row .tr-t{font-weight:600;font-size:14.5px}
+  .toggle-row .tr-s{font-size:12.5px;color:var(--ink-soft)}
+  .switch{width:46px;height:26px;border-radius:999px;background:var(--line);position:relative;transition:.18s;flex:none}
+  .switch.on{background:var(--primary)}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .switch.on::after{left:23px}
+  .genre-pick{display:flex;flex-wrap:wrap;gap:8px}
+  .genre-pick .g{padding:7px 13px;border-radius:999px;font-size:13px;font-weight:500;background:var(--surface-soft);border:1.5px solid var(--line);color:var(--ink-soft)}
+  .genre-pick .g.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary-deep)}
+
+  .toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;font-weight:500;opacity:0;transition:.25s;z-index:80;pointer-events:none;box-shadow:var(--shadow)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media(max-width:560px){
+    .stat-grid{grid-template-columns:1fr}
+    .today-date{font-size:23px}
+    .song-title{font-size:22px}
+    nav.tabs button{padding:8px 13px}
+    .auth-hero .lede{font-size:28px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ AUTH ============ -->
+<div id="authView" class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-hero">
+      <div class="auth-wave" id="authWave"></div>
+      <div class="lede">오늘 하루를<br>한 곡으로 남겨요</div>
+      <div class="sub">일기를 쓰면, 그 마음에 어울리는 노래를 찾아드려요.</div>
+    </div>
+    <div class="card pad">
+      <div id="authFields"></div>
+      <div class="err" id="authErr"></div>
+      <button class="btn btn-primary btn-block" id="authSubmit">시작하기</button>
+      <div class="auth-toggle" id="authToggle"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MAIN ============ -->
+<div id="mainView" class="app hidden">
+  <header class="topbar">
+    <div class="wordmark"><span class="dot"></span>오늘의 노래</div>
+    <div class="topbar-right">
+      <span class="greet" id="greet"></span>
+      <button class="icon-btn" id="logoutBtn">로그아웃</button>
+    </div>
+  </header>
+  <main id="screen"></main>
+  <nav class="tabs" id="tabs">
+    <button data-tab="home" class="active"><span class="ico">✎</span>오늘</button>
+    <button data-tab="archive"><span class="ico">▦</span>아카이브</button>
+    <button data-tab="stats"><span class="ico">◑</span>통계</button>
+    <button data-tab="settings"><span class="ico">⚙</span>설정</button>
+  </nav>
+</div>
+
+<div id="modalRoot"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   음악 일기 — 단일 파일 앱
+   저장: localStorage (실패 시 메모리 폴백)
+   ========================================================= */
+
+/* ---------- 안전한 저장소 ---------- */
+const Store = (() => {
+  let mem = {};
+  let useLS = true;
+  try { const k='__t'; localStorage.setItem(k,'1'); localStorage.removeItem(k); }
+  catch(e){ useLS = false; }
+  return {
+    get(key){
+      try{ if(useLS){ const v=localStorage.getItem(key); return v?JSON.parse(v):null; } }
+      catch(e){}
+      return key in mem ? JSON.parse(mem[key]) : null;
+    },
+    set(key,val){
+      const s=JSON.stringify(val);
+      try{ if(useLS){ localStorage.setItem(key,s); return; } }catch(e){}
+      mem[key]=s;
+    }
+  };
+})();
+
+const DB_KEY='musicDiary_v1';
+function loadDB(){ return Store.get(DB_KEY) || { users:{}, entriesByUser:{}, prefsByUser:{} }; }
+function saveDB(db){ Store.set(DB_KEY, db); }
+let db = loadDB();
+let session = Store.get('musicDiary_session'); // email
+
+/* ---------- 감정 정의 ---------- */
+const EMOTIONS = {
+  happy:   {label:'행복', emoji:'😊', color:'#f2b705', valence: 2, kw:['행복','좋','신나','즐겁','기쁘','웃','뿌듯','최고','감사','설레']},
+  flutter: {label:'설렘', emoji:'💗', color:'#ff7eb6', valence: 2, kw:['설레','두근','떨려','기대','심쿵','좋아해','보고싶','만나']},
+  calm:    {label:'평온', emoji:'🍃', color:'#3ba776', valence: 1, kw:['평온','편안','여유','잔잔','고요','쉬','차분','괜찮','다행']},
+  longing: {label:'그리움',emoji:'🌙', color:'#8a7bd8', valence: 0, kw:['그립','보고싶','추억','옛날','그때','생각나','아련','떠올']},
+  tired:   {label:'지침', emoji:'😮‍💨',color:'#b08968', valence:-1, kw:['피곤','지쳐','힘들','버겁','졸려','쉬고','번아웃','지친','무기력']},
+  lonely:  {label:'외로움',emoji:'🌧',  color:'#7a8aa0', valence:-1, kw:['외로','혼자','쓸쓸','허전','적막','빈','공허']},
+  anxious: {label:'불안', emoji:'😰', color:'#e8743b', valence:-1, kw:['불안','걱정','긴장','초조','두려','막막','조마','떨린다']},
+  sad:     {label:'슬픔', emoji:'🥲', color:'#5b8def', valence:-2, kw:['슬프','눈물','울','아프','속상','서럽','미안','상처','이별']},
+  blue:    {label:'우울', emoji:'☁️', color:'#5a6b8c', valence:-2, kw:['우울','가라앉','의욕','무겁','어둡','답답','싫','지긋']},
+  angry:   {label:'분노', emoji:'🔥', color:'#e0414b', valence:-1, kw:['화나','짜증','분노','억울','열받','싫증','빡','답답해']},
+};
+const EMO_ORDER = Object.keys(EMOTIONS);
+
+/* ---------- 노래 DB (제목/아티스트/장르) ---------- */
+const SONGS = {
+  happy:[
+    {t:'좋은 날',a:'아이유',g:'K-pop'},{t:'Ready, Get Set, Go!',a:'페퍼톤스',g:'인디팝'},
+    {t:'Happy',a:'Pharrell Williams',g:'팝'},{t:'우주를 줄게',a:'볼빨간사춘기',g:'K-pop'},
+    {t:'스물다섯, 스물하나',a:'자우림',g:'록'},{t:'September',a:'Earth, Wind & Fire',g:'펑크'},
+  ],
+  flutter:[
+    {t:'별 보러 가자',a:'적재',g:'어쿠스틱'},{t:'Square',a:'백예린',g:'R&B'},
+    {t:'주저하는 연인들을 위해',a:'잔나비',g:'인디록'},{t:'너를 만나',a:'폴킴',g:'발라드'},
+    {t:'Lover',a:'Taylor Swift',g:'팝'},{t:'좋아좋아',a:'잔나비',g:'인디록'},
+  ],
+  calm:[
+    {t:'도망가자',a:'선우정아',g:'발라드'},{t:'바람이 불어오는 곳',a:'김광석',g:'포크'},
+    {t:'잘자요',a:'안녕하신가영',g:'어쿠스틱'},{t:"Don't Know Why",a:'Norah Jones',g:'재즈'},
+    {t:'자유',a:'새소년',g:'인디록'},{t:'명동콜링',a:'카더가든',g:'인디'},
+  ],
+  longing:[
+    {t:'옛사랑',a:'이문세',g:'가요'},{t:'좋은 사람',a:'토이',g:'발라드'},
+    {t:'출발',a:'김동률',g:'발라드'},{t:'너의 의미',a:'아이유',g:'K-pop'},
+    {t:'가을밤에 든 생각',a:'잔나비',g:'인디'},{t:'너무 아픈 사랑은 사랑이 아니었음을',a:'김광석',g:'포크'},
+  ],
+  tired:[
+    {t:'수고했어, 오늘도',a:'옥상달빛',g:'인디포크'},{t:'나란히',a:'적재',g:'어쿠스틱'},
+    {t:'오래된 노래',a:'스탠딩에그',g:'발라드'},{t:'외딴섬 로맨틱',a:'잔나비',g:'인디'},
+    {t:'I Like Me Better',a:'Lauv',g:'팝'},{t:'짙어져',a:'멜로망스',g:'발라드'},
+  ],
+  lonely:[
+    {t:'혜화동',a:'동물원',g:'포크'},{t:'텅 빈 거리에서',a:'015B',g:'가요'},
+    {t:'무릎',a:'아이유',g:'발라드'},{t:'Fix You',a:'Coldplay',g:'록'},
+    {t:'안녕',a:'폴킴',g:'발라드'},{t:'밤편지',a:'아이유',g:'발라드'},
+  ],
+  anxious:[
+    {t:'TOMBOY',a:'혁오',g:'인디록'},{t:'No Pain',a:'실리카겔',g:'인디록'},
+    {t:'Time of Our Life',a:'데이먼스 이어',g:'밴드'},{t:'Demons',a:'Imagine Dragons',g:'록'},
+    {t:'오르트구름',a:'윤하',g:'K-pop'},{t:'청춘만화',a:'한로로',g:'인디'},
+  ],
+  sad:[
+    {t:'바람이 분다',a:'이소라',g:'발라드'},{t:'보고싶다',a:'김범수',g:'발라드'},
+    {t:'비도 오고 그래서',a:'헤이즈',g:'R&B'},{t:'Someone Like You',a:'Adele',g:'팝'},
+    {t:'모든 날, 모든 순간',a:'폴킴',g:'발라드'},{t:'입춘',a:'한로로',g:'인디'},
+  ],
+  blue:[
+    {t:'Everything',a:'검정치마',g:'인디록'},{t:'파도',a:'새소년',g:'인디'},
+    {t:'Creep',a:'Radiohead',g:'록'},{t:'좋은 밤 좋은 꿈',a:'너드커넥션',g:'인디'},
+    {t:'everything i wanted',a:'Billie Eilish',g:'팝'},{t:'사건의 지평선',a:'윤하',g:'K-pop'},
+  ],
+  angry:[
+    {t:'일탈',a:'자우림',g:'록'},{t:'가라사대',a:'BewhY',g:'힙합'},
+    {t:'Numb',a:'Linkin Park',g:'록'},{t:'시차 (We Are)',a:'우원재',g:'힙합'},
+    {t:'Run the World (Girls)',a:'Beyoncé',g:'팝'},{t:'Don\'t Start Now',a:'Dua Lipa',g:'팝'},
+  ],
+};
+
+/* ---------- 유틸 ---------- */
+const $=(s,el=document)=>el.querySelector(s);
+const $$=(s,el=document)=>[...el.querySelectorAll(s)];
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function todayStr(d=new Date()){ return d.toISOString().slice(0,10); }
+function fmtDate(s){ const d=new Date(s+'T00:00:00'); const days=['일','월','화','수','목','금','토'];
+  return `${d.getMonth()+1}월 ${d.getDate()}일 (${days[d.getDay()]})`; }
+function hashStr(s){ let h=0; for(let i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))>>>0; } return h; }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),1900); }
+
+/* ---------- 데이터 헬퍼 ---------- */
+function curEntries(){ return db.entriesByUser[session] || []; }
+function setEntries(arr){ db.entriesByUser[session]=arr; saveDB(db); }
+function curPrefs(){ return db.prefsByUser[session] || {genres:[], visibility:'private', notify:true}; }
+function setPrefs(p){ db.prefsByUser[session]=p; saveDB(db); }
+function curUser(){ return db.users[session]; }
+
+/* ---------- 감정 분석 ---------- */
+function analyze(text, manualEmotion){
+  const scores={}; EMO_ORDER.forEach(k=>scores[k]=0);
+  const body=(text||'');
+  for(const k of EMO_ORDER){
+    for(const w of EMOTIONS[k].kw){
+      let idx=0; while((idx=body.indexOf(w,idx))!==-1){ scores[k]+=1; idx+=w.length; }
+    }
+  }
+  if(manualEmotion){ scores[manualEmotion]+=2.5; }
+  // 최댓값 찾기
+  let best=manualEmotion||'calm', max=-1;
+  for(const k of EMO_ORDER){ if(scores[k]>max){ max=scores[k]; best=k; } }
+  if(max<=0 && !manualEmotion) best='calm';
+  return best;
+}
+
+/* ---------- 노래 추천 ---------- */
+function recommend(emotion, seed, exclude){
+  const pool=SONGS[emotion]||SONGS.calm;
+  const prefs=curPrefs();
+  // 선호 장르 우선 후보
+  let cands=pool.filter(s=>!exclude || (s.t+s.a)!==exclude);
+  if(!cands.length) cands=pool.slice();
+  const liked = prefs.genres && prefs.genres.length
+    ? cands.filter(s=>prefs.genres.includes(s.g)) : [];
+  const useArr = (liked.length && Math.random()<0.6) ? liked : cands;
+  let pick;
+  if(typeof seed==='number'){ pick=useArr[seed % useArr.length]; }
+  else { pick=useArr[Math.floor(Math.random()*useArr.length)]; }
+  return {title:pick.t, artist:pick.a, genre:pick.g};
+}
+function ytLink(song){ return 'https://www.youtube.com/results?search_query='+encodeURIComponent(song.artist+' '+song.title); }
+
+/* =========================================================
+   AUTH 화면
+   ========================================================= */
+let authMode='login';
+function renderAuth(){
+  // 웨이브 바
+  const wave=$('#authWave'); wave.innerHTML='';
+  for(let i=0;i<9;i++){ const s=document.createElement('span'); s.style.animationDelay=(i*0.09)+'s'; wave.appendChild(s); }
+
+  const f=$('#authFields');
+  if(authMode==='login'){
+    f.innerHTML=`
+      <div class="field"><label>이메일</label><input id="aEmail" type="email" placeholder="you@example.com" autocomplete="username"></div>
+      <div class="field"><label>비밀번호</label><input id="aPw" type="password" placeholder="비밀번호" autocomplete="current-password"></div>`;
+    $('#authSubmit').textContent='로그인';
+    $('#authToggle').innerHTML='아직 계정이 없나요? <button id="toSignup">회원가입</button>';
+  }else{
+    f.innerHTML=`
+      <div class="field"><label>이메일</label><input id="aEmail" type="email" placeholder="you@example.com"></div>
+      <div class="field"><label>비밀번호</label><input id="aPw" type="password" placeholder="비밀번호 (4자 이상)"></div>
+      <div class="field"><label>닉네임</label><input id="aNick" type="text" placeholder="일기에서 불릴 이름" maxlength="12"></div>`;
+    $('#authSubmit').textContent='가입하고 시작하기';
+    $('#authToggle').innerHTML='이미 계정이 있나요? <button id="toLogin">로그인</button>';
+  }
+  $('#authErr').textContent='';
+  const tg=$('#toSignup')||$('#toLogin');
+  tg.onclick=()=>{ authMode=authMode==='login'?'signup':'login'; renderAuth(); };
+}
+$('#authSubmit').onclick=()=>{
+  const email=($('#aEmail').value||'').trim().toLowerCase();
+  const pw=$('#aPw').value||'';
+  const err=$('#authErr');
+  if(!email || !/^\S+@\S+\.\S+$/.test(email)){ err.textContent='이메일 형식을 확인해 주세요.'; return; }
+  if(pw.length<4){ err.textContent='비밀번호는 4자 이상이어야 해요.'; return; }
+  if(authMode==='signup'){
+    const nick=($('#aNick').value||'').trim();
+    if(!nick){ err.textContent='닉네임을 입력해 주세요.'; return; }
+    if(db.users[email]){ err.textContent='이미 가입된 이메일이에요. 로그인해 주세요.'; return; }
+    db.users[email]={pw, nick};
+    db.entriesByUser[email]=[];
+    db.prefsByUser[email]={genres:[], visibility:'private', notify:true};
+    saveDB(db);
+  }else{
+    const u=db.users[email];
+    if(!u){ err.textContent='가입되지 않은 이메일이에요.'; return; }
+    if(u.pw!==pw){ err.textContent='비밀번호가 일치하지 않아요.'; return; }
+  }
+  session=email; Store.set('musicDiary_session', email);
+  enterApp();
+};
+
+/* =========================================================
+   진입 / 탭
+   ========================================================= */
+let activeTab='home';
+function enterApp(){
+  $('#authView').classList.add('hidden');
+  $('#mainView').classList.remove('hidden');
+  $('#greet').innerHTML=`안녕하세요, <b>${esc(curUser().nick)}</b>님`;
+  activeTab='home'; syncTabs(); routeRender();
+}
+function syncTabs(){ $$('#tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===activeTab)); }
+$('#tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  activeTab=b.dataset.tab; syncTabs(); routeRender(); window.scrollTo(0,0);
+});
+$('#logoutBtn').onclick=()=>{
+  clearInterval(window._autosave);
+  session=null; Store.set('musicDiary_session', null);
+  $('#mainView').classList.add('hidden'); $('#authView').classList.remove('hidden');
+  authMode='login'; renderAuth();
+};
+function routeRender(){
+  const s=$('#screen');
+  if(activeTab==='home') renderHome(s);
+  else if(activeTab==='archive') renderArchive(s);
+  else if(activeTab==='stats') renderStats(s);
+  else if(activeTab==='settings') renderSettings(s);
+}
+
+/* =========================================================
+   HOME — 오늘의 일기 작성
+   ========================================================= */
+let draftTimer=null;
+function draftKey(){ return 'draft_'+session; }
+function renderHome(s){
+  const saved=Store.get(draftKey())||{};
+  const dateVal=saved.date||todayStr();
+  s.innerHTML=`
+    <div class="home-head">
+      <div>
+        <div class="section-label">오늘의 기록</div>
+        <div class="today-date" id="todayDate">${fmtDate(dateVal)}</div>
+      </div>
+      <div class="today-sub">마음을 적으면, 노래가 따라와요</div>
+    </div>
+    <div class="card pad">
+      <div class="meta-row" style="margin-bottom:16px">
+        <div class="field"><label>날짜</label><input id="wDate" type="date" value="${dateVal}" max="${todayStr()}"></div>
+        <div class="field"><label>날씨</label>
+          <select id="wWeather">
+            <option value="">선택 안 함</option>
+            <option ${saved.weather==='맑음'?'selected':''}>맑음</option>
+            <option ${saved.weather==='흐림'?'selected':''}>흐림</option>
+            <option ${saved.weather==='비'?'selected':''}>비</option>
+            <option ${saved.weather==='눈'?'selected':''}>눈</option>
+            <option ${saved.weather==='바람'?'selected':''}>바람</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>제목</label><input id="wTitle" type="text" placeholder="오늘을 한 줄로" maxlength="60" value="${esc(saved.title||'')}"></div>
+      <div class="field"><label>오늘의 이야기</label>
+        <textarea id="wBody" placeholder="무슨 일이 있었는지, 어떤 기분이었는지 편하게 적어보세요. 글이 길수록 더 잘 어울리는 노래를 찾아드려요.">${esc(saved.body||'')}</textarea>
+      </div>
+      <div class="field">
+        <label>지금 기분은? <span style="font-weight:400;color:var(--ink-faint)">(선택)</span></label>
+        <div class="emotion-grid" id="emoGrid"></div>
+      </div>
+      <div class="savebar">
+        <span class="draft-note" id="draftNote">자동 임시저장 켜짐</span>
+        <button class="btn btn-primary" id="analyzeBtn">기록하고 노래 찾기 →</button>
+      </div>
+    </div>
+    <div id="resultSlot" style="margin-top:18px"></div>
+  `;
+  // 감정 칩
+  let pickedEmo=saved.emotion||null;
+  const grid=$('#emoGrid');
+  EMO_ORDER.forEach(k=>{
+    const e=EMOTIONS[k];
+    const chip=document.createElement('button');
+    chip.className='emo-chip'+(pickedEmo===k?' on':'');
+    chip.innerHTML=`${e.emoji} ${e.label}`;
+    if(pickedEmo===k){ chip.style.background=e.color; }
+    chip.onclick=()=>{
+      pickedEmo = pickedEmo===k ? null : k;
+      $$('.emo-chip',grid).forEach((c,i)=>{
+        const kk=EMO_ORDER[i]; const on=kk===pickedEmo;
+        c.classList.toggle('on',on);
+        c.style.background = on ? EMOTIONS[kk].color : '';
+      });
+      scheduleDraft();
+    };
+    grid.appendChild(chip);
+  });
+
+  $('#wDate').onchange=e=>{ $('#todayDate').textContent=fmtDate(e.target.value); scheduleDraft(); };
+  ['wTitle','wBody','wWeather'].forEach(id=>$('#'+id).addEventListener('input',scheduleDraft));
+
+  function collect(){ return {
+    date:$('#wDate').value, title:$('#wTitle').value, body:$('#wBody').value,
+    weather:$('#wWeather').value, emotion:pickedEmo }; }
+  function scheduleDraft(){
+    const note=$('#draftNote'); note.textContent='입력 중…';
+    clearTimeout(draftTimer);
+    draftTimer=setTimeout(()=>{ Store.set(draftKey(),collect()); note.textContent='임시저장됨 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}); },800);
+  }
+  // 30초 주기 자동 저장 (PRD: 30초마다 자동 임시저장)
+  clearInterval(window._autosave);
+  window._autosave=setInterval(()=>{
+    if(activeTab!=='home' || !document.getElementById('wDate')){ clearInterval(window._autosave); return; }
+    Store.set(draftKey(),collect());
+  },30000);
+
+  $('#analyzeBtn').onclick=()=>{
+    const d=collect();
+    if(!d.body.trim() && !d.title.trim()){ toast('일기 내용을 적어주세요'); return; }
+    const emotion=analyze(d.body+' '+d.title, d.emotion);
+    const seed=hashStr(d.date+d.title+d.body.length);
+    const song=recommend(emotion, seed);
+    const entry={ id:'e'+Date.now(), date:d.date, title:d.title||'(제목 없음)', body:d.body,
+      weather:d.weather, emotion, song, liked:false, createdAt:Date.now() };
+    const arr=curEntries();
+    // 같은 날짜 있으면 교체
+    const i=arr.findIndex(x=>x.date===d.date);
+    if(i>=0) arr[i]=entry; else arr.push(entry);
+    setEntries(arr);
+    Store.set(draftKey(),null);
+    showResult(entry, $('#resultSlot'));
+    $('#resultSlot').scrollIntoView({behavior:'smooth',block:'center'});
+    toast(i>=0?'그날의 기록을 새로 저장했어요':'오늘의 노래를 찾았어요');
+  };
+}
+
+function showResult(entry, slot){
+  const e=EMOTIONS[entry.emotion];
+  slot.innerHTML=`
+    <div class="song-card">
+      <div class="eyebrow">오늘의 노래</div>
+      <span class="song-emotion">${e.emoji} ${e.label}의 하루</span>
+      <div class="song-title">${esc(entry.song.title)}</div>
+      <div class="song-artist">${esc(entry.song.artist)} · ${esc(entry.song.genre)}</div>
+      <div class="wave-mini" id="rwave"></div>
+      <div class="song-actions">
+        <a class="btn btn-listen" href="${ytLink(entry.song)}" target="_blank" rel="noopener">▶ 들으러 가기</a>
+        <button class="btn btn-onsong" id="rerollBtn">다른 노래 추천받기</button>
+        <button class="btn btn-onsong" id="likeBtn">${entry.liked?'♥ 좋아요됨':'♡ 좋아요'}</button>
+      </div>
+    </div>`;
+  const w=$('#rwave'); for(let i=0;i<22;i++){ const sp=document.createElement('span'); sp.style.height=(6+Math.random()*14)+'px'; sp.style.animationDelay=(i*0.05)+'s'; w.appendChild(sp); }
+  $('#rerollBtn').onclick=()=>{
+    const ex=entry.song.title+entry.song.artist;
+    entry.song=recommend(entry.emotion, null, ex);
+    const arr=curEntries(); const i=arr.findIndex(x=>x.id===entry.id); if(i>=0){arr[i]=entry; setEntries(arr);}
+    showResult(entry, slot); toast('새로운 노래예요');
+  };
+  $('#likeBtn').onclick=()=>{
+    entry.liked=!entry.liked;
+    const arr=curEntries(); const i=arr.findIndex(x=>x.id===entry.id); if(i>=0){arr[i]=entry; setEntries(arr);}
+    $('#likeBtn').innerHTML=entry.liked?'♥ 좋아요됨':'♡ 좋아요';
+    toast(entry.liked?'좋아요한 곡에 담았어요':'좋아요를 해제했어요');
+  };
+}
+
+/* =========================================================
+   ARCHIVE — 달력 / 목록
+   ========================================================= */
+let archiveMode='calendar';
+let calY, calM; // 보고 있는 연/월
+function renderArchive(s){
+  const entries=curEntries();
+  if(calY===undefined){ const n=new Date(); calY=n.getFullYear(); calM=n.getMonth(); }
+  s.innerHTML=`
+    <div class="home-head">
+      <div><div class="section-label">돌아보기</div><div class="today-date">나의 일기</div></div>
+      <div class="view-switch">
+        <button class="${archiveMode==='calendar'?'on':''}" data-m="calendar">달력</button>
+        <button class="${archiveMode==='list'?'on':''}" data-m="list">목록</button>
+      </div>
+    </div>
+    <div id="archiveBody"></div>`;
+  $$('.view-switch button',s).forEach(b=>b.onclick=()=>{ archiveMode=b.dataset.m; renderArchive(s); });
+  if(!entries.length){
+    $('#archiveBody').innerHTML=`<div class="card pad"><div class="empty"><div class="big">🎼</div><div class="t">아직 기록이 없어요</div><div class="s">‘오늘’ 탭에서 첫 일기를 남겨보세요.</div></div></div>`;
+    return;
+  }
+  if(archiveMode==='calendar') renderCalendar($('#archiveBody'), entries);
+  else renderList($('#archiveBody'), entries);
+}
+
+function renderCalendar(box, entries){
+  const map={}; entries.forEach(e=>map[e.date]=e);
+  const first=new Date(calY,calM,1); const startDow=first.getDay();
+  const daysIn=new Date(calY,calM+1,0).getDate();
+  const dow=['일','월','화','수','목','금','토'];
+  let cells='';
+  dow.forEach(d=>cells+=`<div class="cal-dow">${d}</div>`);
+  for(let i=0;i<startDow;i++) cells+=`<div class="cal-cell empty"></div>`;
+  for(let d=1;d<=daysIn;d++){
+    const ds=`${calY}-${String(calM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const e=map[ds]; const isToday=ds===todayStr();
+    if(e){
+      cells+=`<div class="cal-cell has ${isToday?'today':''}" data-date="${ds}">
+        <span class="num">${d}</span><span class="emo-dot" style="background:${EMOTIONS[e.emotion].color}"></span></div>`;
+    }else{
+      cells+=`<div class="cal-cell ${isToday?'today':''}"><span class="num">${d}</span></div>`;
+    }
+  }
+  box.innerHTML=`<div class="card pad">
+    <div class="cal-head">
+      <div class="mtitle">${calY}년 ${calM+1}월</div>
+      <div class="cal-nav"><button id="cPrev">‹</button><button id="cNext">›</button></div>
+    </div>
+    <div class="cal-grid">${cells}</div>
+  </div>`;
+  $('#cPrev').onclick=()=>{ calM--; if(calM<0){calM=11;calY--;} renderArchive($('#screen')); };
+  $('#cNext').onclick=()=>{ calM++; if(calM>11){calM=0;calY++;} renderArchive($('#screen')); };
+  $$('.cal-cell.has',box).forEach(c=>c.onclick=()=>openEntry(map[c.dataset.date]));
+}
+
+let listSort='new', listFilter='all';
+function renderList(box, entries){
+  let arr=entries.slice();
+  if(listFilter!=='all') arr=arr.filter(e=>e.emotion===listFilter);
+  arr.sort((a,b)=> listSort==='new' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
+  const usedEmos=[...new Set(entries.map(e=>e.emotion))];
+  const opts=usedEmos.map(k=>`<option value="${k}" ${listFilter===k?'selected':''}>${EMOTIONS[k].emoji} ${EMOTIONS[k].label}</option>`).join('');
+  let rows=arr.map(e=>{
+    const em=EMOTIONS[e.emotion];
+    return `<div class="list-item" data-id="${e.id}">
+      <div class="bar" style="background:${em.color}"></div>
+      <div class="li-body">
+        <div class="li-top">
+          <span class="li-date">${fmtDate(e.date)}</span>
+          <span class="li-emo" style="background:${em.color}">${em.emoji} ${em.label}</span>
+          ${e.liked?'<span style="color:#e0414b;font-size:13px">♥</span>':''}
+        </div>
+        <div class="li-title">${esc(e.title)}</div>
+        <div class="li-song"><span class="mnote">♪</span> ${esc(e.song.title)} — ${esc(e.song.artist)}</div>
+      </div>
+    </div>`;
+  }).join('');
+  if(!arr.length) rows=`<div class="empty"><div class="t">해당하는 일기가 없어요</div></div>`;
+  box.innerHTML=`<div class="card pad">
+    <div class="list-controls">
+      <select id="lSort"><option value="new" ${listSort==='new'?'selected':''}>최신순</option><option value="old" ${listSort==='old'?'selected':''}>오래된순</option></select>
+      <select id="lFilter"><option value="all">모든 감정</option>${opts}</select>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">${rows}</div>
+  </div>`;
+  $('#lSort').onchange=e=>{ listSort=e.target.value; renderArchive($('#screen')); };
+  $('#lFilter').onchange=e=>{ listFilter=e.target.value; renderArchive($('#screen')); };
+  $$('.list-item',box).forEach(it=>it.onclick=()=>openEntry(entries.find(x=>x.id===it.dataset.id)));
+}
+
+/* ---------- 일기 상세 모달 ---------- */
+function openEntry(entry){
+  if(!entry) return;
+  const e=EMOTIONS[entry.emotion];
+  const root=$('#modalRoot');
+  root.innerHTML=`
+  <div class="modal-bg" id="mbg">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div class="li-date">${fmtDate(entry.date)}${entry.weather?' · '+entry.weather:''}</div>
+          <div class="h-display" style="font-size:22px;margin-top:4px">${esc(entry.title)}</div>
+        </div>
+        <button class="modal-close" id="mClose">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="entry-meta"><span class="li-emo" style="background:${e.color}">${e.emoji} ${e.label}</span></div>
+        <div class="entry-text">${esc(entry.body)||'<span style="color:var(--ink-faint)">내용 없음</span>'}</div>
+        <div class="song-card">
+          <div class="eyebrow">그날의 노래</div>
+          <div class="song-title" style="font-size:21px;margin-top:8px">${esc(entry.song.title)}</div>
+          <div class="song-artist">${esc(entry.song.artist)} · ${esc(entry.song.genre)}</div>
+          <div class="song-actions">
+            <a class="btn btn-listen" href="${ytLink(entry.song)}" target="_blank" rel="noopener">▶ 들으러 가기</a>
+            <button class="btn btn-onsong" id="mReroll">다른 노래</button>
+            <button class="btn btn-onsong" id="mLike">${entry.liked?'♥ 좋아요됨':'♡ 좋아요'}</button>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-block" id="mDelete" style="margin-top:14px;color:#d8434f">이 일기 삭제</button>
+      </div>
+    </div>
+  </div>`;
+  const close=()=>root.innerHTML='';
+  $('#mClose').onclick=close;
+  $('#mbg').onclick=ev=>{ if(ev.target.id==='mbg') close(); };
+  $('#mReroll').onclick=()=>{
+    entry.song=recommend(entry.emotion,null,entry.song.title+entry.song.artist);
+    const arr=curEntries(); const i=arr.findIndex(x=>x.id===entry.id); arr[i]=entry; setEntries(arr);
+    openEntry(entry); toast('새로운 노래예요');
+  };
+  $('#mLike').onclick=()=>{
+    entry.liked=!entry.liked;
+    const arr=curEntries(); const i=arr.findIndex(x=>x.id===entry.id); arr[i]=entry; setEntries(arr);
+    $('#mLike').innerHTML=entry.liked?'♥ 좋아요됨':'♡ 좋아요'; toast(entry.liked?'좋아요한 곡에 담았어요':'해제했어요');
+  };
+  $('#mDelete').onclick=()=>{
+    const arr=curEntries().filter(x=>x.id!==entry.id); setEntries(arr);
+    close(); renderArchive($('#screen')); toast('일기를 삭제했어요');
+  };
+}
+
+/* =========================================================
+   STATS — 통계 & 회고
+   ========================================================= */
+let chartObjs=[];
+function destroyCharts(){ chartObjs.forEach(c=>{try{c.destroy()}catch(e){}}); chartObjs=[]; }
+function renderStats(s){
+  destroyCharts();
+  const entries=curEntries();
+  const now=new Date(); const y=now.getFullYear(), m=now.getMonth();
+  const monthEntries=entries.filter(e=>{const d=new Date(e.date+'T00:00:00'); return d.getFullYear()===y && d.getMonth()===m;});
+  const liked=entries.filter(e=>e.liked);
+
+  if(!entries.length){
+    s.innerHTML=`<div class="home-head"><div><div class="section-label">돌아보기</div><div class="today-date">이번 달 회고</div></div></div>
+      <div class="card pad"><div class="empty"><div class="big">📊</div><div class="t">통계는 기록이 쌓이면 보여요</div><div class="s">일기를 남기면 감정 분포와 음악 취향을 분석해 드려요.</div></div></div>`;
+    return;
+  }
+
+  // 이번 달 최다 감정
+  const emoCount={};
+  monthEntries.forEach(e=>emoCount[e.emotion]=(emoCount[e.emotion]||0)+1);
+  let topEmo=null,topN=0; for(const k in emoCount){ if(emoCount[k]>topN){topN=emoCount[k];topEmo=k;} }
+
+  s.innerHTML=`
+    <div class="home-head"><div><div class="section-label">돌아보기</div><div class="today-date">${m+1}월의 회고</div></div>
+      <div class="today-sub">${monthEntries.length}개의 기록</div></div>
+    <div class="stat-grid">
+      <div class="card pad">
+        <div class="stat-cap">이번 달 가장 많이 느낀 감정</div>
+        ${topEmo?`<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><span style="font-size:34px">${EMOTIONS[topEmo].emoji}</span><div><div class="stat-num" style="font-size:24px">${EMOTIONS[topEmo].label}</div><div class="stat-cap">${topN}번 기록됨</div></div></div>`:'<div class="stat-cap" style="margin-top:12px">아직 이번 달 기록이 없어요</div>'}
+      </div>
+      <div class="card pad">
+        <div class="stat-cap">전체 기록</div>
+        <div class="stat-num" style="margin-top:8px">${entries.length}<span style="font-size:16px;color:var(--ink-soft)">일</span></div>
+        <div class="stat-cap">좋아요한 곡 ${liked.length}곡</div>
+      </div>
+      <div class="card pad stat-big">
+        <div class="section-label">이번 달 감정 분포</div>
+        <div class="chart-box"><canvas id="emoPie"></canvas></div>
+      </div>
+      <div class="card pad stat-big">
+        <div class="section-label">최근 30일 감정의 흐름</div>
+        <div class="stat-cap" style="margin:-2px 0 10px">위로 갈수록 긍정, 아래로 갈수록 무거운 마음</div>
+        <div class="chart-box"><canvas id="moodLine"></canvas></div>
+      </div>
+      <div class="card pad stat-big">
+        <div class="section-label">추천받은 음악 장르</div>
+        <div class="chart-box"><canvas id="genreBar"></canvas></div>
+      </div>
+      <div class="card pad stat-big">
+        <div class="section-label">♥ 좋아요한 곡</div>
+        <div class="liked-list" id="likedList" style="margin-top:12px"></div>
+      </div>
+    </div>`;
+
+  // 좋아요 목록
+  const ll=$('#likedList');
+  if(liked.length){
+    ll.innerHTML=liked.slice().reverse().map(e=>`
+      <a class="liked-row" href="${ytLink(e.song)}" target="_blank" rel="noopener" style="text-decoration:none">
+        <span class="lk-emoji">${EMOTIONS[e.emotion].emoji}</span>
+        <span class="lk-info"><div class="lk-t">${esc(e.song.title)}</div><div class="lk-a">${esc(e.song.artist)} · ${esc(e.song.genre)} · ${fmtDate(e.date)}</div></span>
+        <span style="color:var(--accent);font-size:13px">▶</span>
+      </a>`).join('');
+  }else{ ll.innerHTML=`<div class="stat-cap">아직 좋아요한 곡이 없어요. 노래 카드의 ♡를 눌러보세요.</div>`; }
+
+  if(typeof Chart==='undefined'){
+    $$('.chart-box',s).forEach(b=>b.innerHTML='<div class="stat-cap" style="text-align:center;padding-top:90px">차트를 불러오지 못했어요 (인터넷 연결 필요)</div>');
+    return;
+  }
+  Chart.defaults.font.family="'Pretendard',sans-serif";
+  Chart.defaults.color='#6b6685';
+
+  // 1) 감정 파이
+  const pieKeys=Object.keys(emoCount);
+  if(pieKeys.length){
+    chartObjs.push(new Chart($('#emoPie'),{type:'doughnut',
+      data:{labels:pieKeys.map(k=>EMOTIONS[k].label),
+        datasets:[{data:pieKeys.map(k=>emoCount[k]),backgroundColor:pieKeys.map(k=>EMOTIONS[k].color),borderWidth:2,borderColor:'#fff'}]},
+      options:{responsive:true,maintainAspectRatio:false,cutout:'58%',
+        plugins:{legend:{position:'right',labels:{boxWidth:12,padding:12,font:{size:12.5}}}}}}));
+  } else { $('#emoPie').parentElement.innerHTML='<div class="stat-cap" style="text-align:center;padding-top:90px">이번 달 기록이 쌓이면 보여요</div>'; }
+
+  // 2) 30일 감정 흐름 (라인)
+  const days=[]; const today=new Date();
+  for(let i=29;i>=0;i--){ const d=new Date(today); d.setDate(d.getDate()-i); days.push(todayStr(d)); }
+  const byDate={}; entries.forEach(e=>{ (byDate[e.date]=byDate[e.date]||[]).push(EMOTIONS[e.emotion].valence); });
+  const series=days.map(ds=> byDate[ds] ? byDate[ds].reduce((a,b)=>a+b,0)/byDate[ds].length : null);
+  chartObjs.push(new Chart($('#moodLine'),{type:'line',
+    data:{labels:days.map(d=>{const x=new Date(d+'T00:00:00');return (x.getMonth()+1)+'/'+x.getDate();}),
+      datasets:[{data:series,spanGaps:true,tension:.4,borderColor:'#5546d9',borderWidth:2.5,
+        pointRadius:series.map(v=>v===null?0:3),pointBackgroundColor:'#5546d9',
+        fill:true,backgroundColor:'rgba(85,70,217,.08)'}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{y:{min:-2.4,max:2.4,ticks:{stepSize:1,callback:v=>({'2':'밝음','1':'','0':'중간','-1':'','-2':'무거움'}[v]??'')},grid:{color:'#eee'}},
+        x:{ticks:{maxTicksLimit:8,font:{size:10.5}},grid:{display:false}}}}}));
+
+  // 3) 장르 분포 (바)
+  const gCount={}; entries.forEach(e=>gCount[e.song.genre]=(gCount[e.song.genre]||0)+1);
+  const gKeys=Object.keys(gCount).sort((a,b)=>gCount[b]-gCount[a]);
+  chartObjs.push(new Chart($('#genreBar'),{type:'bar',
+    data:{labels:gKeys,datasets:[{data:gKeys.map(k=>gCount[k]),
+      backgroundColor:'#f0922e',borderRadius:7,barThickness:'flex',maxBarThickness:34}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{y:{ticks:{stepSize:1,precision:0},grid:{color:'#eee'}},x:{grid:{display:false},ticks:{font:{size:11.5}}}}}}));
+}
+
+/* =========================================================
+   SETTINGS
+   ========================================================= */
+const ALL_GENRES=['K-pop','발라드','인디','인디록','인디팝','포크','어쿠스틱','R&B','힙합','재즈','팝','록','펑크','가요','밴드','인디포크'];
+function renderSettings(s){
+  const p=curPrefs(); const u=curUser();
+  s.innerHTML=`
+    <div class="home-head"><div><div class="section-label">계정</div><div class="today-date">설정</div></div></div>
+    <div class="card pad" style="margin-bottom:16px">
+      <div class="field"><label>닉네임</label><input id="setNick" type="text" value="${esc(u.nick)}" maxlength="12"></div>
+      <div class="stat-cap" style="margin-top:-6px">${esc(session)}</div>
+    </div>
+    <div class="card pad" style="margin-bottom:16px">
+      <div class="tr-t" style="margin-bottom:4px">선호 장르</div>
+      <div class="tr-s" style="margin-bottom:12px">고른 장르의 노래를 더 자주 추천해 드려요.</div>
+      <div class="genre-pick" id="genrePick"></div>
+    </div>
+    <div class="card pad" style="margin-bottom:16px">
+      <div class="toggle-row">
+        <div><div class="tr-t">일기 기본 공개 범위</div><div class="tr-s">새 일기를 쓸 때의 기본값</div></div>
+        <select id="setVis" style="padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface-soft);font-weight:500">
+          <option value="private" ${p.visibility==='private'?'selected':''}>나만 보기</option>
+          <option value="friends" ${p.visibility==='friends'?'selected':''}>친구 공개</option>
+          <option value="public" ${p.visibility==='public'?'selected':''}>전체 공개</option>
+        </select>
+      </div>
+      <div class="toggle-row">
+        <div><div class="tr-t">기록 알림</div><div class="tr-s">매일 일기 쓰기 리마인더</div></div>
+        <div class="switch ${p.notify?'on':''}" id="setNotify"></div>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" id="saveSettings">변경사항 저장</button>
+    <button class="btn btn-ghost btn-block" id="resetData" style="margin-top:10px;color:#d8434f">내 일기 전체 삭제</button>
+  `;
+  // 장르 칩
+  let picked=new Set(p.genres||[]);
+  const gp=$('#genrePick');
+  ALL_GENRES.forEach(g=>{
+    const b=document.createElement('button'); b.className='g'+(picked.has(g)?' on':''); b.textContent=g;
+    b.onclick=()=>{ picked.has(g)?picked.delete(g):picked.add(g); b.classList.toggle('on'); };
+    gp.appendChild(b);
+  });
+  let notify=p.notify;
+  $('#setNotify').onclick=()=>{ notify=!notify; $('#setNotify').classList.toggle('on',notify); };
+  $('#saveSettings').onclick=()=>{
+    u.nick=$('#setNick').value.trim()||u.nick; db.users[session]=u;
+    setPrefs({genres:[...picked], visibility:$('#setVis').value, notify});
+    $('#greet').innerHTML=`안녕하세요, <b>${esc(u.nick)}</b>님`;
+    toast('저장했어요');
+  };
+  $('#resetData').onclick=()=>{
+    if(confirm('정말 모든 일기를 삭제할까요? 되돌릴 수 없어요.')){ setEntries([]); toast('모든 일기를 삭제했어요'); }
+  };
+}
+
+/* =========================================================
+   부팅
+   ========================================================= */
+renderAuth();
+if(session && db.users[session]){ enterApp(); }
+</script>
+</body>
+</html>
